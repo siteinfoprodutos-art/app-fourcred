@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { ProposalRecord } from '../types/proposal';
+import { FOURCRED_LOGO_LIGHT_DATA_URL, FOURCRED_LOGO_ASPECT_RATIO } from '../utils/logoAsset';
 
 export interface ReportFilterOptions {
   startDate?: string;
@@ -98,30 +99,11 @@ const formatDate = (dateStr?: string): string => {
 };
 
 /**
- * Draw Vector FOURCRED Logo ($ symbol & curved arrow)
+ * Draw Four$ Assessoria transparent logo image inside dark PDF banner
  */
-const drawFourcredLogo = (doc: jsPDF, x: number, y: number, isDarkBg: boolean = true) => {
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  if (isDarkBg) {
-    doc.setTextColor(255, 255, 255);
-  } else {
-    doc.setTextColor(15, 23, 42); // #0F172A Navy
-  }
-  doc.text('FOURCRED', x, y);
-
-  const textWidth = doc.getTextWidth('FOURCRED');
-
-  // Orange $ Symbol
-  doc.setTextColor(255, 107, 26); // #FF6B1A
-  doc.text('$', x + textWidth + 1, y);
-
-  // Curved underline accent arrow
-  doc.setDrawColor(255, 107, 26);
-  doc.setLineWidth(0.8);
-  doc.line(x, y + 2.5, x + textWidth + 6, y + 2.5);
-  doc.line(x + textWidth + 4, y + 1, x + textWidth + 6, y + 2.5);
-  doc.line(x + textWidth + 4, y + 4, x + textWidth + 6, y + 2.5);
+const drawFourcredLogo = (doc: jsPDF, x: number, y: number, heightMm: number = 15.5) => {
+  const widthMm = heightMm * FOURCRED_LOGO_ASPECT_RATIO;
+  doc.addImage(FOURCRED_LOGO_LIGHT_DATA_URL, 'PNG', x, y, widthMm, heightMm);
 };
 
 /**
@@ -130,7 +112,7 @@ const drawFourcredLogo = (doc: jsPDF, x: number, y: number, isDarkBg: boolean = 
 export const generateProposalsPDFReport = (
   proposals: ProposalRecord[],
   filters: ReportFilterOptions,
-  adminName: string = 'Administrador Fourcred'
+  adminName: string = 'Administrador FourAssesoria'
 ): void => {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.width; // 297mm
@@ -148,26 +130,26 @@ export const generateProposalsPDFReport = (
   doc.setFillColor(255, 107, 26); // #FF6B1A
   doc.rect(0, 28, pageWidth, 2, 'F');
 
-  // Brand Vector Logo
-  drawFourcredLogo(doc, leftX, 17, true);
+  // Brand Logo
+  drawFourcredLogo(doc, leftX, 4.2, 15.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(203, 213, 225);
-  doc.text('SOLUÇÕES FINANCEIRAS & CRÉDITO IMOBILIÁRIO — RELATÓRIO EXECUTIVO', leftX, 23);
+  doc.text('SOLUÇÕES FINANCEIRAS & CRÉDITO IMOBILIÁRIO — RELATÓRIO EXECUTIVO', leftX, 24.5);
 
   // Corporate Contact Header (Right aligned)
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
-  doc.text('Central de Atendimento Fourcred', rightX, 10, { align: 'right' });
+  doc.text('Central de Atendimento FourAssesoria', rightX, 10, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(203, 213, 225);
   doc.text('Tel: (11) 4003-4921 | WhatsApp: (11) 98765-4321', rightX, 15, { align: 'right' });
-  doc.text('E-mail: contato@fourcred.com.br', rightX, 19.5, { align: 'right' });
-  doc.text('Website: www.fourcred.com.br', rightX, 24, { align: 'right' });
+  doc.text('E-mail: contato@fourassesoria.com.br', rightX, 19.5, { align: 'right' });
+  doc.text('Website: www.fourassesoria.com.br', rightX, 24, { align: 'right' });
 
   // Report Summary Card
   doc.setFillColor(248, 250, 252);
@@ -290,7 +272,7 @@ export const generateProposalsPDFReport = (
 
       // Left footer
       doc.text(
-        'Fourcred Soluções Financeiras Ltda. • Relatório Oficial de Operações • Documento Confidencial',
+        'FourAssesoria • Relatório Oficial de Operações • Documento Confidencial',
         leftX,
         pageHeight - 7
       );
@@ -302,7 +284,7 @@ export const generateProposalsPDFReport = (
   });
 
   const dateFileTag = new Date().toISOString().replace(/[-:T]/g, '').substring(0, 12);
-  doc.save(`Fourcred_Relatorio_Propostas_${dateFileTag}.pdf`);
+  doc.save(`FourAssesoria_Relatorio_Propostas_${dateFileTag}.pdf`);
 };
 
 /**
@@ -311,7 +293,7 @@ export const generateProposalsPDFReport = (
 export const generateProposalsExcelReport = (
   proposals: ProposalRecord[],
   filters: ReportFilterOptions,
-  adminName: string = 'Administrador Fourcred'
+  adminName: string = 'Administrador FourAssesoria'
 ): void => {
   const nowFormatted = formatDate(new Date().toISOString());
   const totalVolume = proposals.reduce((acc, p) => acc + Number(p.payload.financingValue || 0), 0);
@@ -333,7 +315,7 @@ export const generateProposalsExcelReport = (
 
   // Build Array of Arrays for SheetJS
   const sheetData: any[][] = [
-    ['FOURCRED V2 - RELATÓRIO DE CADASTROS DE CRÉDITO IMOBILIÁRIO'],
+    ['FOURASSESORIA - RELATÓRIO DE CADASTROS DE CRÉDITO IMOBILIÁRIO'],
     [`Gerado em: ${nowFormatted}`, `Gerado por: ${adminName}`],
     [`Filtros Aplicados: ${filterSummary}`],
     [`Total de Registros: ${proposals.length}`, `Volume Financiado Acumulado: ${formatCurrency(totalVolume)}`],
@@ -448,8 +430,8 @@ export const generateProposalsExcelReport = (
   ];
 
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Cadastros Fourcred');
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Cadastros FourAssesoria');
 
   const dateFileTag = new Date().toISOString().replace(/[-:T]/g, '').substring(0, 12);
-  XLSX.writeFile(workbook, `Fourcred_Relatorio_Propostas_${dateFileTag}.xlsx`);
+  XLSX.writeFile(workbook, `FourAssesoria_Relatorio_Propostas_${dateFileTag}.xlsx`);
 };

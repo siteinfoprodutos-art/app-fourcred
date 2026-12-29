@@ -390,12 +390,22 @@ export const CreditDeskDashboard: React.FC = () => {
                 {adminUser?.nome || 'Admin Gestor'} ({adminUser?.email || 'Autenticado'})
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Estúdio Fourcred de Operações
-            </h1>
-            <p className="text-xs sm:text-sm text-[#CBD5E1] font-medium leading-relaxed">
-              Painel analítico de pré-aprovação de crédito imobiliário e controle regulatório.
-            </p>
+            <div className="flex items-center gap-4 pt-1">
+              <img
+                src="/assets/fourcred-logo-light.png"
+                alt="Four$ Assessoria"
+                referrerPolicy="no-referrer"
+                className="h-9 sm:h-11 w-auto object-contain select-none shrink-0"
+              />
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  FourAssesoria de Operações
+                </h1>
+                <p className="text-xs sm:text-sm text-[#CBD5E1] font-medium leading-relaxed">
+                  Painel analítico de pré-aprovação de crédito imobiliário e controle regulatório.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">

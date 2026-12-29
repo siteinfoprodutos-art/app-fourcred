@@ -135,19 +135,20 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
     <div className="py-12 px-4 sm:px-6 lg:px-8 bg-[#0F172A] min-h-[calc(100vh-140px)] flex flex-col justify-center items-center">
       <div className="max-w-md w-full space-y-6">
         {/* Brand Badge Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#FF6B1A]/10 border border-[#FF6B1A]/30 text-[#FF6B1A] mb-2 shadow-lg shadow-[#FF6B1A]/10">
-            {isPasscodeVerified ? (
-              <ShieldCheck className="w-8 h-8" />
-            ) : (
-              <KeyRound className="w-8 h-8 text-[#FF6B1A]" />
-            )}
+        <div className="text-center space-y-3">
+          <div className="flex justify-center mb-1">
+            <img
+              src="/assets/fourcred-logo-light.png"
+              alt="Four$ Assessoria"
+              referrerPolicy="no-referrer"
+              className="h-12 sm:h-14 w-auto object-contain select-none"
+            />
           </div>
           <h2 className="text-2xl font-extrabold text-white tracking-tight">
             {!isPasscodeVerified
               ? 'Acesso à Área de Gestão'
               : authMode === 'login'
-              ? 'Painel do Gestor Fourcred'
+              ? 'Painel do Gestor FourAssesoria'
               : 'Cadastrar Novo Gestor'}
           </h2>
           <p className="text-xs text-[#CBD5E1] max-w-xs mx-auto">
@@ -288,7 +289,7 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
                     name="adminEmail"
                     type="email"
                     required
-                    placeholder="gestor@fourcred.com.br"
+                    placeholder="gestor@fourassesoria.com.br"
                     icon={<Mail className="w-4 h-4" />}
                     value={email}
                     onChange={(e) => {
@@ -347,7 +348,7 @@ export const AdminLoginForm: React.FC<AdminLoginFormProps> = ({
                     name="regEmail"
                     type="email"
                     required
-                    placeholder="novo.gestor@fourcred.com.br"
+                    placeholder="novo.gestor@fourassesoria.com.br"
                     icon={<Mail className="w-4 h-4" />}
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}

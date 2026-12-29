@@ -17,37 +17,15 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
       <div className="flex items-center w-full justify-between md:w-auto md:justify-start">
         <button
           onClick={() => onNavigate('/')}
-          className="relative inline-flex items-baseline pb-2 px-1 group cursor-pointer focus:outline-none"
+          className="inline-flex items-center group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B1A]/60 rounded-lg py-0.5 transition-opacity hover:opacity-90"
           title="Voltar à tela inicial de escolha de perfil"
         >
-          <span className="text-[18px] sm:text-[22px] font-black tracking-widest text-white group-hover:text-slate-100 transition-colors">
-            FOURCRED
-          </span>
-          <span className="text-[#FF6B1A] font-black text-[22px] sm:text-[26px] leading-none ml-[1px]">
-            $
-          </span>
-          <svg
-            viewBox="0 0 200 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="absolute bottom-0.5 left-0 w-full h-auto text-[#FF6B1A]"
-          >
-            <path
-              d="M5 4 Q 90 22 178 7"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <path
-              d="M170 2 L180 6 L174 14"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </svg>
+          <img
+            src="/assets/fourcred-logo-light.png"
+            alt="Four$ Assessoria"
+            referrerPolicy="no-referrer"
+            className="h-10 sm:h-11 w-auto object-contain select-none"
+          />
         </button>
 
         {/* Mobile badge */}
@@ -58,7 +36,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
             </div>
           ) : (
             <span className="text-[10px] font-bold px-2.5 py-1 rounded-md bg-[#0F172A] text-[#CBD5E1] border border-[#334155]">
-              {isCliente ? 'Área Cliente' : 'Fourcred V2'}
+              {isCliente ? 'Área Cliente' : 'FourAssesoria'}
             </span>
           )}
         </div>
@@ -68,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
       <nav className="flex items-center gap-4 sm:gap-6 text-sm font-semibold w-full justify-center md:w-auto md:justify-start overflow-x-auto pb-1 md:pb-0 hide-scrollbar">
         {isHome && (
           <span className="text-xs font-bold text-[#FF6B1A] uppercase tracking-widest bg-[#0F172A] px-3.5 py-1.5 rounded-xl border border-[#334155] shadow-sm">
-            Portal Fourcred
+            Portal FourAssesoria
           </span>
         )}
 
@@ -129,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate }) => {
           </>
         ) : (
           <div className="text-right">
-            <p className="text-xs font-bold text-white leading-tight">Fourcred V2</p>
+            <p className="text-xs font-bold text-white leading-tight">FourAssesoria</p>
             <p className="text-[10px] text-emerald-400 font-semibold">{isCliente ? 'Sessão do Cliente' : 'Selecione o Perfil'}</p>
           </div>
         )}

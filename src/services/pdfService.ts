@@ -1,18 +1,6 @@
 import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import {
-  ProposalPayload,
-  ProposalRecord,
-  SimulationParameters,
-  SimulationResult,
-} from '../types/proposal';
-import {
-  classifyUrbanMcmvIncome,
-  getMcmvRateReference,
-  formatFgtsServiceTime,
-  getProposalFinancialIndicators,
-  parseFgtsServiceTimeMonths,
-} from './financialSimulationService';
+import { ProposalPayload } from '../types/proposal';
+import { FOURCRED_LOGO_LIGHT_DATA_URL, FOURCRED_LOGO_ASPECT_RATIO } from '../utils/logoAsset';
 
 /**
  * Helper to format currency values cleanly (e.g. R$ 450.000,00)
@@ -33,30 +21,11 @@ const formatDateStr = (dateStr?: string): string => {
 };
 
 /**
- * Draw Vector FOURCRED Logo ($ symbol & curved arrow)
+ * Draw Four$ Assessoria transparent logo image inside dark PDF banner
  */
-const drawFourcredLogo = (doc: jsPDF, x: number, y: number, isDarkBg: boolean = true) => {
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
-  if (isDarkBg) {
-    doc.setTextColor(255, 255, 255);
-  } else {
-    doc.setTextColor(15, 23, 42); // #0F172A Navy
-  }
-  doc.text('FOURCRED', x, y);
-
-  const textWidth = doc.getTextWidth('FOURCRED');
-
-  // Orange $ Symbol
-  doc.setTextColor(255, 107, 26); // #FF6B1A
-  doc.text('$', x + textWidth + 1, y);
-
-  // Curved underline accent arrow
-  doc.setDrawColor(255, 107, 26);
-  doc.setLineWidth(0.8);
-  doc.line(x, y + 2.5, x + textWidth + 6, y + 2.5);
-  doc.line(x + textWidth + 4, y + 1, x + textWidth + 6, y + 2.5);
-  doc.line(x + textWidth + 4, y + 4, x + textWidth + 6, y + 2.5);
+const drawFourcredLogo = (doc: jsPDF, x: number, y: number, heightMm: number = 15.5) => {
+  const widthMm = heightMm * FOURCRED_LOGO_ASPECT_RATIO;
+  doc.addImage(FOURCRED_LOGO_LIGHT_DATA_URL, 'PNG', x, y, widthMm, heightMm);
 };
 
 export const generateProposalPDF = (data: ProposalPayload, id?: string, status: string = 'Pendente') => {
@@ -80,25 +49,25 @@ export const generateProposalPDF = (data: ProposalPayload, id?: string, status: 
     doc.rect(0, 28, pageWidth, 2, 'F');
 
     // Brand Logo
-    drawFourcredLogo(doc, leftX, 17, true);
+    drawFourcredLogo(doc, leftX, 4.2, 15.5);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(203, 213, 225); // #CBD5E1
-    doc.text('SOLUÇÕES FINANCEIRAS & CRÉDITO IMOBILIÁRIO', leftX, 23);
+    doc.text('SOLUÇÕES FINANCEIRAS & CRÉDITO IMOBILIÁRIO', leftX, 24.5);
 
     // Right Side Corporate Contact Info
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(255, 255, 255);
-    doc.text('Central de Atendimento Fourcred', rightX, 10, { align: 'right' });
+    doc.text('Central de Atendimento FourAssesoria', rightX, 10, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(203, 213, 225);
     doc.text('Tel: (11) 4003-4921 | WhatsApp: (11) 98765-4321', rightX, 15, { align: 'right' });
-    doc.text('E-mail: contato@fourcred.com.br', rightX, 19.5, { align: 'right' });
-    doc.text('Website: www.fourcred.com.br', rightX, 24, { align: 'right' });
+    doc.text('E-mail: contato@fourassesoria.com.br', rightX, 19.5, { align: 'right' });
+    doc.text('Website: www.fourassesoria.com.br', rightX, 24, { align: 'right' });
 
     // 2. Bottom Footer
     doc.setDrawColor(226, 232, 240);
@@ -109,7 +78,7 @@ export const generateProposalPDF = (data: ProposalPayload, id?: string, status: 
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(148, 163, 184); // #94A3B8
     doc.text(
-      'Fourcred Soluções Financeiras Ltda. • CNPJ: 42.189.503/0001-90 • Av. Paulista, 1000, São Paulo - SP',
+      'FourAssesoria • CNPJ: 42.189.503/0001-90 • Av. Paulista, 1000, São Paulo - SP',
       leftX,
       pageHeight - 11
     );
@@ -376,7 +345,7 @@ export const generateProposalPDF = (data: ProposalPayload, id?: string, status: 
   doc.setFontSize(7);
   doc.setTextColor(71, 85, 105);
   const text1 = 'O(s) proponente(s) declara(m) sob as penas da lei que todas as informações prestadas nesta proposta são autênticas e exatas.';
-  const text2 = 'Autoriza(m) expressamente a Fourcred Soluções Financeiras e suas instituições parceiras a realizarem consultas ao SCR (Sistema de Informações de Crédito do Banco Central) e órgãos de proteção ao crédito (SPC/Serasa) para fins de análise e concessão de crédito imobiliário.';
+  const text2 = 'Autoriza(m) expressamente a FourAssesoria e suas instituições parceiras a realizarem consultas ao SCR (Sistema de Informações de Crédito do Banco Central) e órgãos de proteção ao crédito (SPC/Serasa) para fins de análise e concessão de crédito imobiliário.';
   doc.text(text1, leftX + 4, currentY + 10, { maxWidth: contentWidth - 8 });
   doc.text(text2, leftX + 4, currentY + 15, { maxWidth: contentWidth - 8 });
 
@@ -406,282 +375,5 @@ export const generateProposalPDF = (data: ProposalPayload, id?: string, status: 
 
   const cpfClean = (p1.cpf || 'proposta').replace(/[^a-zA-Z0-9]/g, '');
   const idClean = (id || 'proposta').replace(/[^a-zA-Z0-9]/g, '');
-  doc.save(`Fourcred_Proposta_${idClean}_${cpfClean}.pdf`);
-};
-
-export const generateSimulationPDF = (
-  proposal: ProposalRecord,
-  scenarioName: string,
-  parameters: SimulationParameters,
-  result: SimulationResult,
-  simulatedAt = new Date().toISOString(),
-  download = true
-) => {
-  const doc = new jsPDF();
-  const formatCurrency = (value: number) =>
-    value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const formatDate = (value: string) => new Date(value).toLocaleString('pt-BR');
-  const { familyGrossIncome } = getProposalFinancialIndicators(proposal.payload);
-  const incomeClassification = classifyUrbanMcmvIncome(familyGrossIncome);
-  const mcmvRateReference = getMcmvRateReference(familyGrossIncome);
-  const primaryFgtsMonths = parseFgtsServiceTimeMonths(proposal.payload.p1.serviceTime);
-  const coProposerFgtsMonths = proposal.payload.hasP2 && proposal.payload.p2
-    ? parseFgtsServiceTimeMonths(proposal.payload.p2.serviceTime)
-    : 0;
-  const totalFgtsMonths =
-    primaryFgtsMonths !== null && coProposerFgtsMonths !== null
-      ? primaryFgtsMonths + coProposerFgtsMonths
-      : null;
-  const caixaPrograms: Record<NonNullable<SimulationParameters['caixaProgram']>, string> = {
-    'mcmv-fgts': 'Minha Casa, Minha Vida — Recursos FGTS',
-    'mcmv-procotista': 'Minha Casa, Minha Vida / Pró-Cotista',
-    'sbpe-tr': 'SBPE — TR',
-    outra: 'Outra modalidade/condição consultada',
-  };
-  const purposes: Record<NonNullable<SimulationParameters['purpose']>, string> = {
-    'buy-new': 'Comprar imóvel novo',
-    'buy-used': 'Comprar imóvel usado',
-    'buy-land': 'Comprar terreno',
-    build: 'Construir em terreno próprio',
-    'secured-loan': 'Empréstimo com imóvel em garantia',
-    'caixa-property': 'Imóvel disponível para venda pela CAIXA',
-    renovate: 'Reformar ou ampliar imóvel',
-    'reforma-casa-brasil': 'Reforma Casa Brasil',
-  };
-
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const leftX = 14;
-  const rightX = pageWidth - leftX;
-  const contentWidth = rightX - leftX;
-  const drawPageHeaderAndFooter = (pageNo: number, totalPages: number) => {
-    doc.setFillColor(15, 23, 42);
-    doc.rect(0, 0, pageWidth, 31, 'F');
-    doc.setFillColor(255, 107, 26);
-    doc.rect(0, 31, pageWidth, 1.5, 'F');
-
-    drawFourcredLogo(doc, leftX, 15, true);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(203, 213, 225);
-    doc.text('SOLUÇÕES FINANCEIRAS & CRÉDITO IMOBILIÁRIO', leftX, 22);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(255, 255, 255);
-    doc.text('Central de Atendimento Fourcred', rightX, 8, { align: 'right' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(203, 213, 225);
-    doc.text('Tel: (11) 4003-4921 | WhatsApp: (11) 98765-4321', rightX, 13, { align: 'right' });
-    doc.text('E-mail: contato@fourcred.com.br', rightX, 18, { align: 'right' });
-    doc.text('Website: www.fourcred.com.br', rightX, 23, { align: 'right' });
-
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.4);
-    doc.line(leftX, pageHeight - 17, rightX, pageHeight - 17);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text(
-      'Fourcred Soluções Financeiras Ltda. | CNPJ: 42.189.503/0001-90 | São Paulo - SP',
-      leftX,
-      pageHeight - 11
-    );
-    doc.setFont('helvetica', 'bold');
-    doc.text(`Página ${pageNo} de ${totalPages}`, rightX, pageHeight - 11, { align: 'right' });
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(6);
-    doc.text(
-      'Simulação estimada e confidencial. Sujeita à análise de crédito e às condições da instituição financeira.',
-      leftX,
-      pageHeight - 6
-    );
-  };
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(255, 107, 26);
-  doc.text('CENTRAL DE SIMULAÇÃO', leftX, 42);
-  doc.setFontSize(17);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Simulação de financiamento imobiliário', leftX, 52);
-
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(leftX, 59, contentWidth, 25, 2, 2, 'F');
-  doc.setFontSize(7);
-  doc.setTextColor(100, 116, 139);
-  doc.text('CLIENTE', leftX + 5, 66);
-  doc.text(`PROPOSTA #${proposal.id}`, rightX - 5, 66, { align: 'right' });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(30, 41, 59);
-  doc.text(proposal.payload.p1.fullName, leftX + 5, 73);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Cenário: ${scenarioName}`, leftX + 5, 80);
-  doc.text(`Emitida em: ${formatDate(simulatedAt)}`, rightX - 5, 80, { align: 'right' });
-
-  const summaryCards = [
-    { label: 'VALOR DO IMÓVEL', value: formatCurrency(parameters.propertyValue) },
-    { label: 'ENTRADA', value: formatCurrency(parameters.downPayment) },
-    { label: 'VALOR FINANCIADO', value: formatCurrency(parameters.financedAmount) },
-    { label: '1ª PRESTAÇÃO', value: formatCurrency(result.firstInstallment) },
-  ];
-  const cardGap = 3;
-  const cardWidth = (contentWidth - cardGap * (summaryCards.length - 1)) / summaryCards.length;
-  summaryCards.forEach((card, index) => {
-    const cardX = leftX + index * (cardWidth + cardGap);
-    doc.setDrawColor(226, 232, 240);
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(cardX, 89, cardWidth, 20, 1.5, 1.5, 'FD');
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text(card.label, cardX + 3, 96);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(card.value, cardX + 3, 103);
-  });
-
-  doc.setFillColor(15, 23, 42);
-  doc.roundedRect(leftX, 115, contentWidth, 8, 1.5, 1.5, 'F');
-  doc.setFillColor(255, 107, 26);
-  doc.rect(leftX, 115, 2.5, 8, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(255, 255, 255);
-  doc.text('Detalhamento da simulação', leftX + 6, 120.5);
-
-  autoTable(doc, {
-    startY: 127,
-    margin: { top: 38, bottom: 23, left: leftX, right: leftX },
-    head: [['Parâmetro', 'Valor']],
-    body: [
-      ['Valor do imóvel', formatCurrency(parameters.propertyValue)],
-      ['Entrada', formatCurrency(parameters.downPayment)],
-      ['FGTS utilizado', formatCurrency(parameters.fgtsValue)],
-      ['Valor financiado', formatCurrency(parameters.financedAmount)],
-      ['Taxa mensal efetiva utilizada', `${parameters.monthlyRatePercent.toLocaleString('pt-BR')}%`],
-      ...(parameters.annualRatePercent !== undefined
-        ? [[
-            parameters.nominalAnnualRatePercent !== undefined
-              ? 'Taxa efetiva anual equivalente'
-              : 'Taxa efetiva anual consultada',
-            `${parameters.annualRatePercent.toLocaleString('pt-BR')}% a.a.`,
-          ]]
-        : []),
-      ...(parameters.nominalAnnualRatePercent !== undefined
-        ? [['Taxa nominal anual de referência', `${parameters.nominalAnnualRatePercent.toLocaleString('pt-BR')}% a.a.`]]
-        : []),
-      ['Renda bruta familiar', formatCurrency(familyGrossIncome)],
-      ...(incomeClassification
-        ? [['Faixa indicativa de renda MCMV 2026', incomeClassification.label]]
-        : []),
-      ['Prazo', `${parameters.termMonths} meses`],
-      ...(parameters.caixaProgram ? [['Linha CAIXA consultada', caixaPrograms[parameters.caixaProgram]]] : []),
-      ...(parameters.caixaProgram === 'mcmv-fgts' && mcmvRateReference
-        ? [['Intervalo nominal de referência', mcmvRateReference.rangeLabel]]
-        : []),
-      ...(parameters.caixaProgram === 'mcmv-procotista'
-        ? [['Taxa nominal de referência', '8,66% a.a. + TR']]
-        : []),
-      ...(parameters.financingQuotaPercent !== undefined
-        ? [['Cota máxima consultada', `${parameters.financingQuotaPercent}%`]]
-        : []),
-      ...(parameters.propertyValueCeiling !== undefined
-        ? [['Teto de valor do imóvel consultado', formatCurrency(parameters.propertyValueCeiling)]]
-        : []),
-      ...(parameters.maxTermMonths !== undefined
-        ? [['Prazo máximo consultado', `${parameters.maxTermMonths} meses`]]
-        : []),
-      ...(parameters.propertyType
-        ? [['Tipo do imóvel', parameters.propertyType === 'residential' ? 'Residencial' : 'Comercial']]
-        : []),
-      ...(parameters.purpose ? [['Finalidade', purposes[parameters.purpose]]] : []),
-      ...(parameters.municipality && parameters.state
-        ? [['Localidade do imóvel', `${parameters.municipality}/${parameters.state}`]]
-        : []),
-      ...(totalFgtsMonths !== null
-        ? [['Tempo de trabalho sob regime do FGTS (soma declarada)', formatFgtsServiceTime(totalFgtsMonths)]]
-        : []),
-      ...(parameters.hasPropertyInSameMunicipality !== undefined
-        ? [['Outro imóvel residencial no município', parameters.hasPropertyInSameMunicipality ? 'Sim' : 'Não']]
-        : []),
-      ...(parameters.hasActiveHousingFinance !== undefined
-        ? [['Financiamento habitacional ativo SFH/FGTS', parameters.hasActiveHousingFinance ? 'Sim' : 'Não']]
-        : []),
-      ...(parameters.hasUsedFgtsBefore !== undefined
-        ? [['Já utilizou FGTS para aquisição', parameters.hasUsedFgtsBefore ? 'Sim' : 'Não']]
-        : []),
-      ...(parameters.receivedSubsidySinceMay2005 !== undefined
-        ? [['Subsídio FGTS/União desde maio de 2005', parameters.receivedSubsidySinceMay2005 ? 'Sim' : 'Não']]
-        : []),
-      ['Sistema', parameters.amortizationSystem.toUpperCase()],
-      ['Primeira prestação', formatCurrency(result.firstInstallment)],
-      ['Última prestação', formatCurrency(result.lastInstallment)],
-      ['Total estimado pago', formatCurrency(result.totalPaid)],
-      ['Total estimado de juros', formatCurrency(result.totalInterest)],
-    ],
-    styles: { fontSize: 8.5, textColor: [45, 55, 72], cellPadding: 2.5 },
-    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255] },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-  });
-
-  const summaryFinalY =
-    (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 127;
-  const scheduleStartY = summaryFinalY > 230 ? 43 : summaryFinalY + 10;
-  if (summaryFinalY > 230) doc.addPage();
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Evolução completa das parcelas', leftX, scheduleStartY - 5);
-  autoTable(doc, {
-    startY: scheduleStartY,
-    margin: { top: 38, bottom: 23, left: leftX, right: leftX },
-    head: [['Parcela', 'Prestação', 'Amortização', 'Juros', 'Saldo devedor']],
-    body: result.installments.map((installment) => [
-      installment.installmentNumber,
-      formatCurrency(installment.payment),
-      formatCurrency(installment.amortization),
-      formatCurrency(installment.interest),
-      formatCurrency(installment.outstandingBalance),
-    ]),
-    styles: { fontSize: 8, textColor: [45, 55, 72], cellPadding: 2 },
-    headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255] },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-  });
-  const finalY =
-    (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || summaryFinalY;
-  if (finalY > 245) doc.addPage();
-  const noticeY = finalY > 245 ? 43 : finalY + 10;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(180, 83, 9);
-  const notice =
-    'SIMULAÇÃO FINANCEIRA ESTIMADA — NÃO REPRESENTA APROVAÇÃO DE CRÉDITO OU PROPOSTA OFICIAL DA CAIXA.';
-  const noticeLines = doc.splitTextToSize(notice, 180);
-  doc.text(noticeLines, 15, noticeY);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(100, 100, 100);
-  doc.text(
-    'Inclui amortização e juros calculados conforme os parâmetros informados. Não inclui seguros, TR, tarifas ou outros encargos.',
-    leftX,
-    noticeY + noticeLines.length * 4.5
-  );
-
-  const totalPages = doc.getNumberOfPages();
-  for (let pageNo = 1; pageNo <= totalPages; pageNo++) {
-    doc.setPage(pageNo);
-    drawPageHeaderAndFooter(pageNo, totalPages);
-  }
-
-  const pdfBlob = doc.output('blob');
-  if (download) {
-    doc.save(`Simulacao_Fourcred_${proposal.id}_${parameters.amortizationSystem.toUpperCase()}.pdf`);
-  }
-  return pdfBlob;
+  doc.save(`FourAssesoria_Proposta_${idClean}_${cpfClean}.pdf`);
 };

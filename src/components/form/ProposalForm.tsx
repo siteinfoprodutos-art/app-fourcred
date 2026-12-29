@@ -501,7 +501,7 @@ export const ProposalForm: React.FC = () => {
               </span>
               <h2 className="text-2xl font-bold text-white mb-2">Sucesso!</h2>
               <p className="text-[#94A3B8] text-sm leading-relaxed">
-                Sua ficha cadastral foi enviada e gravada com sucesso no banco de dados Supabase PostgreSQL da Fourcred.
+                Sua ficha cadastral foi enviada e gravada com sucesso no sistema da FourAssesoria.
               </p>
             </div>
             <button
@@ -1380,7 +1380,7 @@ export const ProposalForm: React.FC = () => {
                         Declaro que as informações acima prestadas são verdadeiras e exatas.
                       </label>
                       <p className="text-[#CBD5E1] mt-1.5 text-[13px] leading-relaxed">
-                        Autorizo a Fourcred Soluções Imobiliárias a utilizar estes dados para fins de simulação e
+                        Autorizo a FourAssesoria a utilizar estes dados para fins de simulação e
                         pré-aprovação de crédito junto a instituições financeiras, incluindo consultas a órgãos de
                         proteção ao crédito (SPC, Serasa) e o envio de propostas.
                       </p>

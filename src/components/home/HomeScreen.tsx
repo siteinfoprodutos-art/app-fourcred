@@ -11,9 +11,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onSelectRole }) => {
       <div className="max-w-5xl w-full space-y-10">
         
         {/* Splash Header / Hero */}
-        <div className="text-center space-y-4 max-w-2xl mx-auto">
+        <div className="text-center space-y-5 max-w-2xl mx-auto">
+          <div className="flex justify-center">
+            <img
+              src="/assets/fourcred-logo-light.png"
+              alt="Four$ Assessoria"
+              referrerPolicy="no-referrer"
+              className="h-16 sm:h-20 w-auto object-contain select-none"
+            />
+          </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight">
-            Bem-vindo ao Portal <span className="text-[#FF6B1A]">Fourcred</span>
+            Bem-vindo ao Portal <span className="text-[#FF6B1A]">FourAssesoria</span>
           </h1>
 
           <p className="text-sm sm:text-base text-[#CBD5E1] font-medium leading-relaxed">
@@ -134,7 +142,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onSelectRole }) => {
         {/* Footer Note */}
         <div className="text-center pt-4">
           <p className="text-xs text-[#CBD5E1]/50 font-medium">
-            Fourcred Soluções Financeiras &copy; {new Date().getFullYear()} — Plataforma Homologada de Crédito Imobiliário
+            FourAssesoria &copy; {new Date().getFullYear()} — Plataforma Homologada de Crédito Imobiliário
           </p>
         </div>
 

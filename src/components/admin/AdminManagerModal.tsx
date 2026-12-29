@@ -146,7 +146,7 @@ export const AdminManagerModal: React.FC<AdminManagerModalProps> = ({ onClose, c
                 <input
                   type="email"
                   required
-                  placeholder="gestor@fourcred.com.br"
+                  placeholder="gestor@fourassesoria.com.br"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-[#1E293B] border border-[#334155] rounded-xl py-2.5 pl-9 pr-3 text-xs text-white focus:outline-none focus:border-[#FF6B1A]"

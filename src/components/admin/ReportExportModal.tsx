@@ -29,7 +29,7 @@ interface ReportExportModalProps {
 export const ReportExportModal: React.FC<ReportExportModalProps> = ({
   proposals,
   onClose,
-  adminName = 'Administrador Fourcred',
+  adminName = 'Administrador FourAssesoria',
 }) => {
   const [filters, setFilters] = useState<ReportFilterOptions>({
     startDate: '',
