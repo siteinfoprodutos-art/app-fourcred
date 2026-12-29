@@ -1,5 +1,16 @@
 import { jsPDF } from 'jspdf';
-import { ProposalPayload } from '../types/proposal';
+import {
+  ProposalPayload,
+  ProposalRecord,
+  SimulationParameters,
+  SimulationPurpose,
+  SimulationResult,
+} from '../types/proposal';
+import {
+  classifyUrbanMcmvIncome,
+  getMcmvRateReference,
+  getProposalFinancialIndicators,
+} from './financialSimulationService';
 import { FOURCRED_LOGO_LIGHT_DATA_URL, FOURCRED_LOGO_ASPECT_RATIO } from '../utils/logoAsset';
 
 /**
@@ -376,4 +387,459 @@ export const generateProposalPDF = (data: ProposalPayload, id?: string, status: 
   const cpfClean = (p1.cpf || 'proposta').replace(/[^a-zA-Z0-9]/g, '');
   const idClean = (id || 'proposta').replace(/[^a-zA-Z0-9]/g, '');
   doc.save(`FourAssesoria_Proposta_${idClean}_${cpfClean}.pdf`);
+};
+
+const SIMULATION_PURPOSE_LABELS: Record<SimulationPurpose, string> = {
+  'buy-new': 'Comprar imóvel novo',
+  'buy-used': 'Comprar imóvel usado',
+  'buy-land': 'Comprar terreno',
+  build: 'Construir em terreno próprio',
+  'secured-loan': 'Empréstimo com imóvel em garantia',
+  'caixa-property': 'Imóvel disponível pela CAIXA',
+  renovate: 'Reformar ou ampliar imóvel',
+  'reforma-casa-brasil': 'Reforma Casa Brasil',
+};
+
+const SIMULATION_PROGRAM_LABELS: Record<
+  NonNullable<SimulationParameters['caixaProgram']>,
+  string
+> = {
+  'mcmv-fgts': 'MCMV — Recursos FGTS (Faixas 1, 2 e 3)',
+  'mcmv-procotista': 'Pró-Cotista — Recursos FGTS',
+  'sbpe-tr': 'SBPE — TR',
+  outra: 'Outra modalidade/condição consultada',
+};
+
+const formatPercent = (value: number, fractionDigits = 4): string =>
+  `${value.toLocaleString('pt-BR', { maximumFractionDigits: fractionDigits })}%`;
+
+const formatYesNo = (value: boolean | undefined): string =>
+  value === undefined ? 'Não informado' : value ? 'Sim' : 'Não';
+
+export const generateSimulationPDF = (
+  proposal: ProposalRecord,
+  scenarioName: string,
+  parameters: SimulationParameters,
+  result: SimulationResult,
+  simulatedAt: string = new Date().toISOString(),
+  download: boolean = true
+): Blob => {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.width;
+  const pageHeight = doc.internal.pageSize.height;
+  const leftX = 14;
+  const rightX = pageWidth - 14;
+  const contentWidth = pageWidth - 28;
+  let currentY = 35;
+
+  const drawPageHeaderAndFooter = (pageNo: number, totalPages: number) => {
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, pageWidth, 28, 'F');
+    doc.setFillColor(255, 107, 26);
+    doc.rect(0, 28, pageWidth, 2, 'F');
+
+    drawFourcredLogo(doc, leftX, 4.2, 15.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(203, 213, 225);
+    doc.text('SOLUÇÕES FINANCEIRAS & CRÉDITO IMOBILIÁRIO', leftX, 24.5);
+
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 255, 255);
+    doc.text('Central de Atendimento FourAssesoria', rightX, 10, { align: 'right' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(203, 213, 225);
+    doc.text('Tel: (11) 4003-4921 | WhatsApp: (11) 98765-4321', rightX, 15, { align: 'right' });
+    doc.text('E-mail: contato@fourassesoria.com.br', rightX, 19.5, { align: 'right' });
+    doc.text('Website: www.fourassesoria.com.br', rightX, 24, { align: 'right' });
+
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.4);
+    doc.line(leftX, pageHeight - 16, rightX, pageHeight - 16);
+
+    doc.setFontSize(7);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(148, 163, 184);
+    doc.text(
+      'FourAssesoria • CNPJ: 42.189.503/0001-90 • Av. Paulista, 1000, São Paulo - SP',
+      leftX,
+      pageHeight - 11
+    );
+
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Página ${pageNo} de ${totalPages}`, rightX, pageHeight - 11, { align: 'right' });
+
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(160, 160, 160);
+    doc.text(
+      'Simulação financeira estimada — não representa aprovação de crédito ou proposta oficial da instituição financeira.',
+      leftX,
+      pageHeight - 6
+    );
+  };
+
+  const checkPageBreak = (neededHeight: number) => {
+    if (currentY + neededHeight >= pageHeight - 22) {
+      doc.addPage();
+      currentY = 36;
+    }
+  };
+
+  const addSectionHeader = (title: string) => {
+    checkPageBreak(14);
+    doc.setFillColor(15, 23, 42);
+    doc.roundedRect(leftX, currentY, contentWidth, 8, 1.5, 1.5, 'F');
+    doc.setFillColor(255, 107, 26);
+    doc.rect(leftX, currentY, 2.5, 8, 'F');
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 255, 255);
+    doc.text(title, leftX + 6, currentY + 5.5);
+    currentY += 11;
+  };
+
+  const addTwoColumnRow = (
+    label1: string,
+    val1: string | number | undefined | null,
+    label2?: string,
+    val2?: string | number | undefined | null,
+    isAlternate: boolean = false
+  ) => {
+    checkPageBreak(7);
+    const rowHeight = 6.5;
+
+    if (isAlternate) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(leftX, currentY - 4.5, contentWidth, rowHeight, 'F');
+    }
+
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.line(leftX, currentY + 2, rightX, currentY + 2);
+
+    const halfWidth = contentWidth / 2;
+
+    doc.setFontSize(7.8);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(71, 85, 105);
+    doc.text(`${label1}:`, leftX + 2, currentY);
+
+    const l1Width = doc.getTextWidth(`${label1}: `);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(15, 23, 42);
+    const strVal1 = String(val1 !== undefined && val1 !== null && val1 !== '' ? val1 : 'N/D');
+    doc.text(strVal1, leftX + 2 + l1Width, currentY, { maxWidth: halfWidth - l1Width - 4 });
+
+    if (label2) {
+      const col2X = leftX + halfWidth + 2;
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(71, 85, 105);
+      doc.text(`${label2}:`, col2X, currentY);
+
+      const l2Width = doc.getTextWidth(`${label2}: `);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(15, 23, 42);
+      const strVal2 = String(val2 !== undefined && val2 !== null && val2 !== '' ? val2 : 'N/D');
+      doc.text(strVal2, col2X + l2Width, currentY, { maxWidth: halfWidth - l2Width - 4 });
+    }
+
+    currentY += rowHeight;
+  };
+
+  const p1 = proposal.payload.p1 || ({} as ProposalPayload['p1']);
+  const { familyGrossIncome } = getProposalFinancialIndicators(proposal.payload);
+  const mcmvIncome = classifyUrbanMcmvIncome(familyGrossIncome);
+  const mcmvRateRef = parameters.caixaProgram === 'mcmv-fgts'
+    ? getMcmvRateReference(familyGrossIncome)
+    : null;
+  const safeScenario = (scenarioName || `Cenário ${parameters.amortizationSystem.toUpperCase()}`).trim();
+  const formattedSimDate = isNaN(new Date(simulatedAt).getTime())
+    ? simulatedAt
+    : new Date(simulatedAt).toLocaleString('pt-BR');
+
+  // Title banner
+  doc.setFillColor(248, 250, 252);
+  doc.roundedRect(leftX, currentY, contentWidth, 23, 2, 2, 'F');
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(leftX, currentY, contentWidth, 23, 2, 2, 'D');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text('SIMULAÇÃO DE FINANCIAMENTO IMOBILIÁRIO', leftX + 5, currentY + 8);
+
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Cenário: ${safeScenario}`, leftX + 5, currentY + 14);
+  doc.text(`Cliente: ${p1.fullName || 'N/D'}`, leftX + 5, currentY + 19);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(255, 107, 26);
+  doc.text(`PROPOSTA: #${proposal.id}`, rightX - 5, currentY + 8, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Emitido em: ${formattedSimDate}`, rightX - 5, currentY + 14, { align: 'right' });
+  doc.text(`Sistema: ${parameters.amortizationSystem.toUpperCase()}`, rightX - 5, currentY + 19, { align: 'right' });
+
+  currentY += 28;
+
+  // Executive highlight box
+  doc.setFillColor(15, 23, 42);
+  doc.roundedRect(leftX, currentY, contentWidth, 24, 3, 3, 'F');
+  doc.setFillColor(255, 107, 26);
+  doc.rect(leftX, currentY, contentWidth, 1.5, 'F');
+
+  const colWidth = contentWidth / 4;
+
+  doc.setFontSize(7.2);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(203, 213, 225);
+  doc.text('VALOR FINANCIADO', leftX + 5, currentY + 8);
+  doc.setFontSize(11);
+  doc.setTextColor(255, 107, 26);
+  doc.text(formatCurrency(parameters.financedAmount), leftX + 5, currentY + 16);
+
+  doc.setFontSize(7.2);
+  doc.setTextColor(203, 213, 225);
+  doc.text('1ª PRESTAÇÃO', leftX + colWidth + 4, currentY + 8);
+  doc.setFontSize(11);
+  doc.setTextColor(255, 255, 255);
+  doc.text(formatCurrency(result.firstInstallment), leftX + colWidth + 4, currentY + 16);
+
+  doc.setFontSize(7.2);
+  doc.setTextColor(203, 213, 225);
+  doc.text('ÚLTIMA PRESTAÇÃO', leftX + colWidth * 2 + 4, currentY + 8);
+  doc.setFontSize(11);
+  doc.setTextColor(52, 211, 153);
+  doc.text(formatCurrency(result.lastInstallment), leftX + colWidth * 2 + 4, currentY + 16);
+
+  doc.setFontSize(7.2);
+  doc.setTextColor(203, 213, 225);
+  doc.text('PRAZO & SISTEMA', leftX + colWidth * 3 + 4, currentY + 8);
+  doc.setFontSize(10);
+  doc.setTextColor(255, 255, 255);
+  doc.text(
+    `${parameters.termMonths} meses • ${parameters.amortizationSystem.toUpperCase()}`,
+    leftX + colWidth * 3 + 4,
+    currentY + 16
+  );
+
+  currentY += 30;
+
+  // Section 1: Client summary
+  addSectionHeader('1. DADOS DO PROPONENTE E DA PROPOSTA');
+  let rowToggle = false;
+  addTwoColumnRow('Nome Completo', p1.fullName, 'CPF', p1.cpf, (rowToggle = !rowToggle));
+  addTwoColumnRow('E-mail', p1.email, 'Telefone', p1.phoneMobile, (rowToggle = !rowToggle));
+  const incomeCommitment = familyGrossIncome > 0
+    ? `${((result.firstInstallment / familyGrossIncome) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
+    : 'N/D';
+  addTwoColumnRow('Renda Familiar Bruta', formatCurrency(familyGrossIncome), '1ª Parcela / Renda', incomeCommitment, (rowToggle = !rowToggle));
+  currentY += 4;
+
+  // Section 2: Financial parameters
+  addSectionHeader('2. PARÂMETROS DA SIMULAÇÃO');
+  rowToggle = false;
+  addTwoColumnRow('Valor do Imóvel', formatCurrency(parameters.propertyValue), 'Entrada', formatCurrency(parameters.downPayment), (rowToggle = !rowToggle));
+  addTwoColumnRow('FGTS Utilizado', formatCurrency(parameters.fgtsValue), 'Valor Financiado', formatCurrency(parameters.financedAmount), (rowToggle = !rowToggle));
+  addTwoColumnRow('Taxa Mensal Efetiva', formatPercent(parameters.monthlyRatePercent), 'Sistema', parameters.amortizationSystem.toUpperCase(), (rowToggle = !rowToggle));
+  if (parameters.annualRatePercent !== undefined || parameters.nominalAnnualRatePercent !== undefined) {
+    addTwoColumnRow(
+      'Taxa Efetiva Anual',
+      parameters.annualRatePercent !== undefined ? `${formatPercent(parameters.annualRatePercent)} a.a.` : 'N/D',
+      'Taxa Nominal Anual',
+      parameters.nominalAnnualRatePercent !== undefined ? `${formatPercent(parameters.nominalAnnualRatePercent)} a.a.` : 'N/D',
+      (rowToggle = !rowToggle)
+    );
+  }
+  const yearsLabel = (parameters.termMonths / 12).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  addTwoColumnRow('Prazo', `${parameters.termMonths} meses (${yearsLabel} anos)`, 'Total de Parcelas', `${result.installments.length}`, (rowToggle = !rowToggle));
+  currentY += 4;
+
+  // Section 3: Totals
+  addSectionHeader('3. RESUMO DOS TOTAIS ESTIMADOS');
+  rowToggle = false;
+  addTwoColumnRow('1ª Prestação', formatCurrency(result.firstInstallment), 'Última Prestação', formatCurrency(result.lastInstallment), (rowToggle = !rowToggle));
+  addTwoColumnRow('Total Estimado Pago', formatCurrency(result.totalPaid), 'Total de Juros', formatCurrency(result.totalInterest), (rowToggle = !rowToggle));
+  currentY += 4;
+
+  // Section 4: CAIXA criteria (when present)
+  const criteriaRows: Array<[string, string, string?, string?]> = [];
+  if (mcmvIncome || parameters.caixaProgram) {
+    criteriaRows.push([
+      'Faixa Indicativa (Renda)',
+      mcmvIncome?.label || 'N/D',
+      'Modalidade',
+      parameters.caixaProgram ? SIMULATION_PROGRAM_LABELS[parameters.caixaProgram] : 'N/D',
+    ]);
+  }
+  if (mcmvRateRef || parameters.caixaProgram === 'mcmv-procotista') {
+    criteriaRows.push([
+      'Referência de Taxa',
+      mcmvRateRef ? mcmvRateRef.rangeLabel : '8,66% a.a. + TR',
+      'Cota Informada',
+      parameters.financingQuotaPercent !== undefined ? `${parameters.financingQuotaPercent}%` : 'N/D',
+    ]);
+  } else if (parameters.financingQuotaPercent !== undefined || parameters.propertyValueCeiling !== undefined) {
+    criteriaRows.push([
+      'Cota Informada',
+      parameters.financingQuotaPercent !== undefined ? `${parameters.financingQuotaPercent}%` : 'N/D',
+      'Teto do Imóvel',
+      parameters.propertyValueCeiling !== undefined ? formatCurrency(parameters.propertyValueCeiling) : 'N/D',
+    ]);
+  }
+  if (parameters.municipality || parameters.state || parameters.propertyType) {
+    const location = parameters.municipality && parameters.state
+      ? `${parameters.municipality}/${parameters.state}`
+      : parameters.municipality || parameters.state || 'N/D';
+    criteriaRows.push([
+      'Localidade',
+      location,
+      'Tipo de Imóvel',
+      parameters.propertyType === 'commercial' ? 'Comercial' : parameters.propertyType === 'residential' ? 'Residencial' : 'N/D',
+    ]);
+  }
+  if (parameters.purpose || parameters.maxTermMonths !== undefined) {
+    criteriaRows.push([
+      'Finalidade',
+      parameters.purpose ? SIMULATION_PURPOSE_LABELS[parameters.purpose] : 'N/D',
+      'Prazo Máx. Informado',
+      parameters.maxTermMonths !== undefined ? `${parameters.maxTermMonths} meses` : 'N/D',
+    ]);
+  }
+  if (
+    parameters.hasPropertyInSameMunicipality !== undefined ||
+    parameters.hasActiveHousingFinance !== undefined
+  ) {
+    criteriaRows.push([
+      'Outro Imóvel no Município',
+      formatYesNo(parameters.hasPropertyInSameMunicipality),
+      'Financ. SFH/FGTS Ativo',
+      formatYesNo(parameters.hasActiveHousingFinance),
+    ]);
+  }
+  if (
+    parameters.hasUsedFgtsBefore !== undefined ||
+    parameters.receivedSubsidySinceMay2005 !== undefined
+  ) {
+    criteriaRows.push([
+      'Já Utilizou FGTS',
+      formatYesNo(parameters.hasUsedFgtsBefore),
+      'Subsídio desde mai/2005',
+      formatYesNo(parameters.receivedSubsidySinceMay2005),
+    ]);
+  }
+
+  if (criteriaRows.length > 0) {
+    addSectionHeader('4. ENQUADRAMENTO E CONDIÇÕES CONSULTADAS');
+    rowToggle = false;
+    for (const [l1, v1, l2, v2] of criteriaRows) {
+      addTwoColumnRow(l1, v1, l2, v2, (rowToggle = !rowToggle));
+    }
+    currentY += 4;
+  }
+
+  // Section 5: Sampled installment evolution table (first 12 + annual checkpoints + final)
+  const scheduleRows = result.installments.filter((item, idx, arr) => {
+    const n = item.installmentNumber;
+    return n <= 12 || n % 12 === 0 || idx === arr.length - 1;
+  });
+
+  if (scheduleRows.length > 0) {
+    addSectionHeader('5. EVOLUÇÃO RESUMIDA DAS PARCELAS');
+
+    const drawScheduleHeader = () => {
+      checkPageBreak(12);
+      doc.setFillColor(241, 245, 249);
+      doc.rect(leftX, currentY - 4.2, contentWidth, 6.2, 'F');
+      doc.setDrawColor(203, 213, 225);
+      doc.setLineWidth(0.25);
+      doc.line(leftX, currentY + 2, rightX, currentY + 2);
+
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(30, 41, 59);
+      doc.text('Parcela', leftX + 2, currentY);
+      doc.text('Prestação', leftX + 38, currentY, { align: 'right' });
+      doc.text('Amortização', leftX + 78, currentY, { align: 'right' });
+      doc.text('Juros', leftX + 118, currentY, { align: 'right' });
+      doc.text('Saldo Devedor', rightX - 2, currentY, { align: 'right' });
+      currentY += 6;
+    };
+
+    drawScheduleHeader();
+
+    scheduleRows.forEach((item, index) => {
+      if (currentY + 6.5 >= pageHeight - 22) {
+        doc.addPage();
+        currentY = 36;
+        drawScheduleHeader();
+      }
+      if (index % 2 === 1) {
+        doc.setFillColor(248, 250, 252);
+        doc.rect(leftX, currentY - 4, contentWidth, 5.6, 'F');
+      }
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.15);
+      doc.line(leftX, currentY + 1.6, rightX, currentY + 1.6);
+
+      doc.setFontSize(7.4);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(15, 23, 42);
+      doc.text(`${item.installmentNumber}ª`, leftX + 2, currentY);
+      doc.text(formatCurrency(item.payment), leftX + 38, currentY, { align: 'right' });
+      doc.text(formatCurrency(item.amortization), leftX + 78, currentY, { align: 'right' });
+      doc.text(formatCurrency(item.interest), leftX + 118, currentY, { align: 'right' });
+      doc.text(formatCurrency(item.outstandingBalance), rightX - 2, currentY, { align: 'right' });
+      currentY += 5.6;
+    });
+    currentY += 4;
+  }
+
+  // Disclaimer box
+  checkPageBreak(22);
+  doc.setFillColor(255, 251, 235);
+  doc.roundedRect(leftX, currentY, contentWidth, 18, 2, 2, 'F');
+  doc.setDrawColor(252, 211, 77);
+  doc.roundedRect(leftX, currentY, contentWidth, 18, 2, 2, 'D');
+
+  doc.setFontSize(7.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(146, 64, 14);
+  doc.text('AVISO IMPORTANTE', leftX + 4, currentY + 5.5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(120, 53, 15);
+  doc.text(
+    'SIMULAÇÃO FINANCEIRA ESTIMADA — NÃO REPRESENTA APROVAÇÃO DE CRÉDITO OU PROPOSTA OFICIAL DA CAIXA. Inclui somente amortização e juros calculados; não inclui seguros obrigatórios (MIP/DFI), TR, tarifas administrativas ou outros encargos.',
+    leftX + 4,
+    currentY + 10.5,
+    { maxWidth: contentWidth - 8 }
+  );
+
+  // Headers and footers on every page
+  const totalPages = (doc.internal as any).getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    drawPageHeaderAndFooter(i, totalPages);
+  }
+
+  if (download) {
+    const idClean = (proposal.id || 'proposta').replace(/[^a-zA-Z0-9]/g, '');
+    const systemClean = parameters.amortizationSystem.toUpperCase();
+    doc.save(`FourAssesoria_Simulacao_${idClean}_${systemClean}.pdf`);
+  }
+
+  return doc.output('blob');
 };
